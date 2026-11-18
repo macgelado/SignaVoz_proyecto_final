@@ -1,3 +1,6 @@
 opencv-python
 numpy
 pyttsx3
+deep-translator
+edge-tts
+pygame

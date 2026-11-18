@@ -39,3 +39,19 @@ FRAMES_CONFIRMAR = 8     # frames seguidos viendo la misma figura para que cuent
 FRAMES_RETIRAR = 5       # frames sin tarjeta para dar por retirada la anterior
 TIEMPO_OLVIDO = 10       # segundos sin enseñar nada para olvidar lo que se llevaba
 TIEMPO_MENSAJE = 2       # segundos que se ve el aviso de "INCORRECTO"
+
+# Chat y voz
+ALTO_CHAT = 230          # alto (px) de la zona del chat, abajo de la pantalla
+MENSAJES_VISIBLES = 3    # cuántos mensajes enviados se ven en el historial
+IDIOMA_ESCRITURA = "es"  # idioma en el que se escribe con las manos
+# Idiomas de salida (se pasa de uno a otro con cambiar_idioma). Para cada uno:
+# nombre en pantalla y palabras que aparecen en el nombre de las voces de ese idioma
+# (en Windows se llaman p. ej. "Microsoft Helena Desktop - Spanish (Spain)")
+IDIOMAS = {
+    "es": ("ESP", ["spanish", "espa"]),
+    "en": ("ENG", ["english", "ingl"]),
+    "fr": ("FRA", ["french", "franc"]),
+    "it": ("ITA", ["italian", "itali"]),
+    "de": ("DEU", ["german", "alem"]),
+}
+VELOCIDAD_VOZ = [170, 150]   # palabras por minuto de la persona A y B (también las distingue)

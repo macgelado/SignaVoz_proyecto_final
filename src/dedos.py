@@ -88,7 +88,8 @@ def contar_dedos(mascara_mano: np.ndarray) -> tuple:
         area, _, _, (rx, ry, rw, rh) = cv2.floodFill(restos, None, (int(x), int(y)), 0)
         largo = max(rw, rh)
         centro_y = ry + rh / 2
-        es_dedo = (area >= 0.02 * area_palma and largo >= 0.35 * radio and centro_y < cy + 0.5 * radio)
+        es_dedo = (area >= config.MIN_AREA_DEDO * area_palma and largo >= config.MIN_LARGO_DEDO * radio
+                   and centro_y < cy + 0.5 * radio)
         manchas.append(((rx, ry, rw, rh), es_dedo))
         n += es_dedo
 

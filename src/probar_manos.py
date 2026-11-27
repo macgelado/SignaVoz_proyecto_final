@@ -22,6 +22,7 @@ ok, frame = cap.read()
 alto, ancho = frame.shape[:2]
 mitad = ancho // 2
 mapa_x, mapa_y = cv2.initUndistortRectifyMap(datos["K"], datos["dist"], None, datos["K"], (ancho, alto), cv2.CV_16SC2)
+valida = manos.zona_valida(mapa_x, mapa_y, ancho, alto)
 
 carpeta = os.path.join(config.CARPETA_RESULTADOS, "manos")
 os.makedirs(carpeta, exist_ok=True)
@@ -57,7 +58,7 @@ while True:
     vista = frame.copy()
 
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-    mascara = manos.segmentar_guantes(hsv)
+    mascara = manos.segmentar_guantes(hsv, valida)
     manos.actualizar_manos(manos_a, hsv, mascara, 0, mitad)
     izq, der = manos.izquierda_y_derecha(manos_a)
 

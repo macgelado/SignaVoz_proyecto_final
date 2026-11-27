@@ -21,9 +21,20 @@ KERNEL = np.ones((5, 5), np.uint8)
 CRITERIO_MEANSHIFT = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 10, 1)
 
 
-def segmentar_guantes(hsv: np.ndarray) -> np.ndarray:
-    """Máscara con los guantes en blanco (inRange + apertura + cierre)."""
+def zona_valida(mapa_x, mapa_y, ancho: int, alto: int) -> np.ndarray:
+    """Máscara de la parte de la imagen que tiene contenido después de quitar la distorsión.
+    remap deja unas franjas negras en los bordes que, con guantes negros, parecerían guantes."""
+    blanco = np.full((alto, ancho), 255, np.uint8)
+    valida = cv2.flip(cv2.remap(blanco, mapa_x, mapa_y, cv2.INTER_NEAREST), 1)
+    return cv2.erode(valida, np.ones((15, 15), np.uint8))       # un margen por si acaso
+
+
+def segmentar_guantes(hsv: np.ndarray, valida: np.ndarray = None) -> np.ndarray:
+    """Máscara con los guantes en blanco (inRange + apertura + cierre).
+    valida: zona de la imagen donde buscar (ver zona_valida)."""
     mascara = cv2.inRange(hsv, np.array(config.GUANTE_MIN), np.array(config.GUANTE_MAX))
+    if valida is not None:
+        mascara = cv2.bitwise_and(mascara, valida)
     mascara = cv2.morphologyEx(mascara, cv2.MORPH_OPEN, KERNEL)
     mascara = cv2.morphologyEx(mascara, cv2.MORPH_CLOSE, KERNEL)
     return mascara
@@ -37,7 +48,12 @@ def manchas_de_guante(mascara: np.ndarray, x0: int, x1: int) -> list:
     manchas = []
     for i in range(1, n):                                  # la etiqueta 0 es el fondo
         x, y, w, h, area = stats[i]
-        if area < config.MIN_PIXELES_MANO:
+        # Tiene que parecer una mano: bastante grande, no muy estrecha (una raya de la pared,
+        # un mechón de pelo) y que llene una buena parte de su recuadro (una raya en diagonal
+        # o el marco de una ventana ocupan muy poco del suyo)
+        if area < config.MIN_PIXELES_MANO or min(w, h) < config.MIN_LADO_MANO:
+            continue
+        if area / (w * h) < config.MIN_RELLENO_MANO:
             continue
         recorte = np.where(etiquetas[y:y + h, x:x + w] == i, 255, 0).astype(np.uint8)
         manchas.append({"ventana": (x + x0, y, w, h), "centro": (centros[i][0] + x0, centros[i][1]),
@@ -56,7 +72,9 @@ def empezar_a_seguir(mano: dict, hsv: np.ndarray, mancha: dict):
     """Prepara el seguimiento como en el lab 5: histograma del tono del guante dentro
     de la mancha y filtro de Kalman con la posición (x, y) y la velocidad (vx, vy)."""
     x, y, w, h = mancha["ventana"]
-    hist = cv2.calcHist([hsv[y:y + h, x:x + w]], [0], mancha["recorte"], [180], [0, 180])
+    c = config.CANAL_SEGUIMIENTO                  # 0 = tono (guantes de color), 2 = brillo (negros)
+    rango = [0, 180] if c == 0 else [0, 256]
+    hist = cv2.calcHist([hsv[y:y + h, x:x + w]], [c], mancha["recorte"], [rango[1]], rango)
     cv2.normalize(hist, hist, 0, 255, cv2.NORM_MINMAX)
 
     kf = cv2.KalmanFilter(4, 2)
@@ -75,14 +93,25 @@ def empezar_a_seguir(mano: dict, hsv: np.ndarray, mancha: dict):
                 hist=hist, frames_perdida=0)
 
 
+def dentro_de_la_imagen(ventana: tuple, limites: tuple, alto: int) -> tuple:
+    """Mueve (y si hace falta encoge) la ventana para que quede dentro de las columnas
+    limites = (x_min, x_max) y de las filas 0..alto."""
+    x, y, w, h = ventana
+    w, h = int(min(max(w, 10), limites[1] - limites[0])), int(min(max(h, 10), alto))
+    x = int(np.clip(x, limites[0], limites[1] - w))
+    y = int(np.clip(y, 0, alto - h))
+    return x, y, w, h
+
+
 def donde_esta(mano: dict, hsv: np.ndarray, mascara: np.ndarray, limites: tuple) -> tuple:
     """meanShift (lab 5) en una zona alrededor de la última ventana: punto (x, y) al que
     se ha movido la mano. Solo en esa zona, porque la mano no salta entre dos frames."""
     alto = hsv.shape[0]
-    x, y, w, h = mano["ventana"]
+    x, y, w, h = dentro_de_la_imagen(mano["ventana"], limites, alto)
     xa, ya = max(x - w, limites[0]), max(y - h, 0)
     xb, yb = min(x + 2 * w, limites[1]), min(y + 2 * h, alto)
-    retro = cv2.calcBackProject([hsv[ya:yb, xa:xb]], [0], mano["hist"], [0, 180], 1)
+    c = config.CANAL_SEGUIMIENTO
+    retro = cv2.calcBackProject([hsv[ya:yb, xa:xb]], [c], mano["hist"], [0, 180] if c == 0 else [0, 256], 1)
     retro = cv2.bitwise_and(retro, mascara[ya:yb, xa:xb])   # quitar lo que no es guante
     _, (x, y, w, h) = cv2.meanShift(retro, (x - xa, y - ya, w, h), CRITERIO_MEANSHIFT)
     return x + xa + w / 2, y + ya + h / 2
@@ -121,7 +150,8 @@ def actualizar_manos(manos: list, hsv: np.ndarray, mascara: np.ndarray, x0: int,
             mano["frames_perdida"] += 1
             mano["recorte"] = None
             x, y, w, h = mano["ventana"]
-            mano["ventana"] = (int(prediccion[0][0] - w / 2), int(prediccion[1][0] - h / 2), w, h)
+            ventana = (int(prediccion[0][0] - w / 2), int(prediccion[1][0] - h / 2), w, h)
+            mano["ventana"] = dentro_de_la_imagen(ventana, (x0, x1), hsv.shape[0])
             if mano["frames_perdida"] > config.FRAMES_PERDIDA:
                 mano.update(nueva_mano())
 

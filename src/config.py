@@ -58,16 +58,26 @@ VELOCIDAD_VOZ = [170, 150]   # palabras por minuto de la persona A y B (también
 
 # Detección de manos: color de los guantes en HSV (ajustar con src/ajustar_guante.py)
 # Se usan guantes de un color que no aparece en la escena (como el coche verde del lab 5).
-# Guantes naranjas: en OpenCV H va de 0 a 179. Medido con la cámara: el guante y la piel
-# tienen casi el mismo tono (H 6-9), pero el guante es más saturado y más brillante.
-# Con S >= 100 y V >= 155 sale el 86 % del guante y solo el 0,7 % de la piel.
-GUANTE_MIN = (0, 100, 155)   # (H, S, V) mínimos
-GUANTE_MAX = (22, 255, 255)  # (H, S, V) máximos
-MIN_PIXELES_MANO = 1500      # píxeles de guante mínimos para considerar que hay una mano
+# Guantes NEGROS: lo que los define es el brillo (V) bajo; el tono y la saturación dan igual.
+# Medido con la cámara: brillo del guante V mediana 40, del pelo castaño 67, de la ropa oscura 32.
+# Con V <= 60 las manos salen enteras y el pelo apenas se cuela; la ropa oscura sí, así que
+# hace falta ropa clara (y el pelo recogido o tapado) y las manos delante de la pared.
+# (Con los guantes naranjas de antes eran (0, 45, 190) - (22, 255, 255): se confundían con la piel.)
+GUANTE_MIN = (0, 0, 0)       # (H, S, V) mínimos
+GUANTE_MAX = (179, 255, 60)  # (H, S, V) máximos
+# Canal con el que el seguimiento (meanShift, lab 5) hace el histograma del guante:
+# 0 = tono (para guantes de color), 2 = brillo (para guantes negros, que no tienen tono)
+CANAL_SEGUIMIENTO = 2
+MIN_PIXELES_MANO = 6000      # píxeles de guante mínimos para considerar que hay una mano
+                             # (medido: una mano con guante ~30.000; mechones de pelo ~4.000)
+MIN_LADO_MANO = 40           # ancho y alto mínimos (px) de una mano (descarta rayas y mechones de pelo)
+MIN_RELLENO_MANO = 0.25      # fracción mínima de su recuadro que ocupa una mano (una raya diagonal ocupa muy poco)
 FRAMES_PERDIDA = 10          # frames sin ver la mano antes de dejar de seguirla
 
 # Conteo de dedos
-FRACCION_PALMA = 0.3         # tamaño del kernel de la apertura que borra los dedos (fracción de la mano)
+FRACCION_PALMA = 0.35        # tamaño del kernel de la apertura que borra los dedos (fracción de la mano)
+MIN_AREA_DEDO = 0.02         # una mancha es dedo si su área es al menos esto por el área de la palma...
+MIN_LARGO_DEDO = 0.30        # ...y su largo al menos esto por el radio de la palma
 
 # Alfabeto: la mano izquierda (0-5 dedos) elige la fila y la derecha (1-5) la letra.
 # Con la derecha cerrada (0 dedos) son órdenes, según los dedos de la izquierda.
@@ -78,6 +88,7 @@ TABLA_LETRAS = ["ABCDE",     # izquierda 0
                 "TUVWX",     # izquierda 4
                 "YZ,.?"]     # izquierda 5   (la tabla de la propuesta y de la lámina)
 ORDENES = {0: "reposo", 1: "espacio", 2: "borrar", 3: "enviar", 4: "borrar palabra", 5: "bloquear"}
-FRAMES_GESTO = 12            # frames seguidos con el mismo gesto para que cuente (~0,4 s)
+FRAMES_GESTO = 20            # frames seguidos con el mismo gesto para que cuente (~0,7 s). Con 12 (0,4 s),
+                             # al levantar los dedos uno a uno se colaban letras intermedias
 FRAMES_REPOSO = 5            # frames en reposo (las dos manos cerradas) antes del siguiente gesto
 TOLERANCIA_FRAMES = 3        # frames seguidos con otro gesto que se perdonan (fallos sueltos del conteo)

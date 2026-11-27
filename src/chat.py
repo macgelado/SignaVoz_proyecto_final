@@ -217,7 +217,7 @@ def dibujar(vista, chat: dict, t: float = None):
         d.rounded_rectangle([x0 + 12, yb, x0 + mitad - 12, yb + 50], 25,
                             fill=(40, 14, 56), outline=color, width=3)
         d.ellipse([x0 + 20, yb + 7, x0 + 56, yb + 43], fill=color)       # circulito con la letra
-        d.text((x0 + 38, yb + 25), NOMBRE_PERSONA[p], font=f_letra, fill=BLANCO_RGB, anchor="mm")
+        d.text((x0 + 38, yb + 25), "AB"[p], font=f_letra, fill=BLANCO_RGB, anchor="mm")   # A o B, como arriba
         texto = _recortar(chat["borradores"][p], f_borrador, mitad - 110, por_el_final=True)
         if not texto:
             d.text((x0 + 70, yb + 25), "Escribe con las manos…", font=_fuente(20), fill=(150, 120, 170),

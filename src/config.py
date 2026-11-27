@@ -55,3 +55,29 @@ IDIOMAS = {
     "de": ("DEU", ["german", "alem"]),
 }
 VELOCIDAD_VOZ = [170, 150]   # palabras por minuto de la persona A y B (también las distingue)
+
+# Detección de manos: color de los guantes en HSV (ajustar con src/ajustar_guante.py)
+# Se usan guantes de un color que no aparece en la escena (como el coche verde del lab 5).
+# Guantes naranjas: en OpenCV H va de 0 a 179. Medido con la cámara: el guante y la piel
+# tienen casi el mismo tono (H 6-9), pero el guante es más saturado y más brillante.
+# Con S >= 100 y V >= 155 sale el 86 % del guante y solo el 0,7 % de la piel.
+GUANTE_MIN = (0, 100, 155)   # (H, S, V) mínimos
+GUANTE_MAX = (22, 255, 255)  # (H, S, V) máximos
+MIN_PIXELES_MANO = 1500      # píxeles de guante mínimos para considerar que hay una mano
+FRAMES_PERDIDA = 10          # frames sin ver la mano antes de dejar de seguirla
+
+# Conteo de dedos
+FRACCION_PALMA = 0.3         # tamaño del kernel de la apertura que borra los dedos (fracción de la mano)
+
+# Alfabeto: la mano izquierda (0-5 dedos) elige la fila y la derecha (1-5) la letra.
+# Con la derecha cerrada (0 dedos) son órdenes, según los dedos de la izquierda.
+TABLA_LETRAS = ["ABCDE",     # izquierda 0
+                "FGHIJ",     # izquierda 1
+                "KLMNÑ",     # izquierda 2
+                "OPQRS",     # izquierda 3
+                "TUVWX",     # izquierda 4
+                "YZ,.?"]     # izquierda 5   (la tabla de la propuesta y de la lámina)
+ORDENES = {0: "reposo", 1: "espacio", 2: "borrar", 3: "enviar", 4: "borrar palabra", 5: "bloquear"}
+FRAMES_GESTO = 12            # frames seguidos con el mismo gesto para que cuente (~0,4 s)
+FRAMES_REPOSO = 5            # frames en reposo (las dos manos cerradas) antes del siguiente gesto
+TOLERANCIA_FRAMES = 3        # frames seguidos con otro gesto que se perdonan (fallos sueltos del conteo)

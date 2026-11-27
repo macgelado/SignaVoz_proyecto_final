@@ -23,6 +23,11 @@ SignaVoz/
 │   ├── voz.py               # lectura en voz alta con pyttsx3 (una voz por persona)
 │   ├── traduccion.py        # traducción del mensaje al idioma de salida
 │   ├── probar_chat.py       # prueba del chat y la voz con el teclado (sin cámara)
+│   ├── ajustar_guante.py    # elegir el color de los guantes (barras HSV)
+│   ├── manos.py             # detección y seguimiento de las manos (meanShift + Kalman)
+│   ├── dedos.py             # conteo de dedos de cada mano (morfología + floodFill)
+│   ├── alfabeto.py          # de los dedos a letras y órdenes del chat
+│   ├── probar_manos.py      # prueba en vivo de manos y dedos, con los pasos intermedios
 │   └── main.py              # programa principal
 ├── data/
 │   ├── calibracion/         # fotos del tablero
@@ -49,7 +54,27 @@ Todos los comandos se ejecutan desde la carpeta raíz del proyecto.
 6. Probar el chat y la voz con el teclado: `python src/probar_chat.py`
    (TAB cambia de persona, ENTER envía y lo lee en voz alta, `0` cambia el idioma, ESC sale).
    Para ver qué voces hay instaladas: `python src/voz.py`
-7. Ejecutar el sistema: `python src/main.py` (`r` vuelve a bloquear, `q` sale)
+7. Con los guantes puestos, ajustar su color: `python src/ajustar_guante.py` (`p` escribe los valores para `config.py`)
+8. Probar las manos y los dedos: `python src/probar_manos.py` (`g` guarda los pasos, `q` sale)
+9. Ejecutar el sistema: `python src/main.py`
+   (`r` vuelve a bloquear, `i` cambia el idioma, `m` enseña la máscara de los guantes, `q` sale)
+
+### Alfabeto
+
+La mano izquierda (0-5 dedos) elige la fila y la derecha (1-5 dedos) la letra.
+Con la derecha cerrada, la izquierda da órdenes. Entre gesto y gesto hay que cerrar las dos manos.
+
+| izq \ der | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| 0 | A | B | C | D | E |
+| 1 | F | G | H | I | J |
+| 2 | K | L | M | N | Ñ |
+| 3 | O | P | Q | R | S |
+| 4 | T | U | V | W | X |
+| 5 | Y | Z | , | . | ? |
+
+Órdenes (derecha cerrada): izquierda 1 = espacio, 2 = borrar letra, 3 = enviar y leer en voz alta,
+4 = borrar palabra, 5 = bloquear.
 
 ### Chat, voz e idiomas
 
@@ -66,10 +91,10 @@ Las contraseñas de cada persona están en `src/config.py` (`CONTRASENA_A` y `CO
 
 - [x] Lectura de vídeo y FPS en pantalla
 - [x] Calibración de la cámara
-- [x] Sistema de seguridad: detección de patrones (probado en simulación; falta con cámara)
+- [x] Sistema de seguridad: detección de patrones
 - [x] Sistema de seguridad: decodificador de secuencia
-- [ ] Detección de manos y tracker
-- [ ] Conteo de dedos y alfabeto
+- [x] Detección de manos y tracker (probado en simulación; falta con los guantes)
+- [x] Conteo de dedos y alfabeto (probado en simulación; falta con los guantes)
 - [x] Chat compartido y voz (probado con el teclado)
 - [x] Ampliación: traducción a otro idioma
 - [ ] Ampliaciones

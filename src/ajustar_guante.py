@@ -6,6 +6,7 @@
 import cv2
 import numpy as np
 import config
+import manos
 
 datos = np.load(config.ARCHIVO_CALIBRACION)
 cap = cv2.VideoCapture(config.CAMARA, cv2.CAP_DSHOW)
@@ -14,6 +15,7 @@ cap.set(cv2.CAP_PROP_FRAME_HEIGHT, config.ALTO)
 ok, frame = cap.read()
 alto, ancho = frame.shape[:2]
 mapa_x, mapa_y = cv2.initUndistortRectifyMap(datos["K"], datos["dist"], None, datos["K"], (ancho, alto), cv2.CV_16SC2)
+valida = manos.zona_valida(mapa_x, mapa_y, ancho, alto)   # sin las franjas negras de remap
 
 # Barras deslizantes, empezando en los valores de config.py
 cv2.namedWindow("barras")
@@ -38,7 +40,7 @@ while True:
 
     # Segmentación por color: HSV + inRange (lab 1) y apertura + cierre (lab 3)
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-    mascara = cv2.inRange(hsv, guante_min, guante_max)
+    mascara = cv2.bitwise_and(cv2.inRange(hsv, guante_min, guante_max), valida)
     mascara = cv2.morphologyEx(mascara, cv2.MORPH_OPEN, kernel)
     mascara = cv2.morphologyEx(mascara, cv2.MORPH_CLOSE, kernel)
     resultado = cv2.bitwise_and(frame, frame, mask=mascara)

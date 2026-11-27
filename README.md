@@ -11,8 +11,7 @@ SignaVoz permite que dos personas sentadas una al lado de la otra se comuniquen 
 ```
 SignaVoz/
 ├── src/
-│   ├── config.py            # parámetros (cámara, tablero, rutas)
-│   ├── test.py              # prueba de la cámara (material de la asignatura)
+│   ├── config.py            # parámetros (cámara, tablero, tarjetas, guantes, alfabeto...)
 │   ├── capturar_fotos.py    # fotos del tablero para calibrar
 │   ├── calibracion.py       # calibración offline -> data/calibracion.npz
 │   ├── tarjetas.py          # genera las tarjetas del sistema de seguridad
@@ -28,6 +27,7 @@ SignaVoz/
 │   ├── dedos.py             # conteo de dedos de cada mano (morfología + floodFill)
 │   ├── alfabeto.py          # de los dedos a letras y órdenes del chat
 │   ├── probar_manos.py      # prueba en vivo de manos y dedos, con los pasos intermedios
+│   ├── interfaz.py          # lo que se dibuja encima del vídeo (menos el chat)
 │   └── main.py              # programa principal
 ├── data/
 │   ├── calibracion/         # fotos del tablero
@@ -46,18 +46,25 @@ pip install -r requirements.txt
 
 Todos los comandos se ejecutan desde la carpeta raíz del proyecto.
 
-1. Comprobar la cámara: `python src/test.py`
-2. Hacer fotos del tablero (tecla `f` para guardar): `python src/capturar_fotos.py`
-3. Calibrar la cámara: `python src/calibracion.py`
-4. Generar las tarjetas: `python src/tarjetas.py` e imprimir `data/tarjetas/hoja_A4.png` al 100 %
-5. Probar el detector de tarjetas: `python src/probar_patrones.py` (`g` guarda los pasos, `q` sale)
-6. Probar el chat y la voz con el teclado: `python src/probar_chat.py`
+1. Hacer fotos del tablero (tecla `f` para guardar): `python src/capturar_fotos.py`
+2. Calibrar la cámara: `python src/calibracion.py`
+3. Generar las tarjetas: `python src/tarjetas.py` e imprimir `data/tarjetas/hoja_A4.png` al 100 %
+4. Probar el detector de tarjetas: `python src/probar_patrones.py` (`g` guarda los pasos, `q` sale)
+5. Probar el chat y la voz con el teclado: `python src/probar_chat.py`
    (TAB cambia de persona, ENTER envía y lo lee en voz alta, `0` cambia el idioma, ESC sale).
    Para ver qué voces hay instaladas: `python src/voz.py`
-7. Con los guantes puestos, ajustar su color: `python src/ajustar_guante.py` (`p` escribe los valores para `config.py`)
-8. Probar las manos y los dedos: `python src/probar_manos.py` (`g` guarda los pasos, `q` sale)
-9. Ejecutar el sistema: `python src/main.py`
+6. Con los guantes puestos, ajustar su color: `python src/ajustar_guante.py` (`p` escribe los valores para `config.py`)
+7. Probar las manos y los dedos: `python src/probar_manos.py` (`g` guarda los pasos, `q` sale)
+8. Ejecutar el sistema: `python src/main.py`
    (`r` vuelve a bloquear, `i` cambia el idioma, `m` enseña la máscara de los guantes, `q` sale)
+
+Las imágenes que guardan los programas de prueba (`g`) van a `results/`, para las figuras del informe.
+
+### Guantes
+
+Las manos se detectan por el color de unos guantes negros. Para que funcione bien:
+ropa clara, el pelo recogido o tapado y las manos delante de la pared (todo lo oscuro se parece al guante).
+Si se cambia de sitio o de luz, conviene reajustar el color con `ajustar_guante.py`.
 
 ### Alfabeto
 
@@ -93,8 +100,10 @@ Las contraseñas de cada persona están en `src/config.py` (`CONTRASENA_A` y `CO
 - [x] Calibración de la cámara
 - [x] Sistema de seguridad: detección de patrones
 - [x] Sistema de seguridad: decodificador de secuencia
-- [x] Detección de manos y tracker (probado en simulación; falta con los guantes)
-- [x] Conteo de dedos y alfabeto (probado en simulación; falta con los guantes)
-- [x] Chat compartido y voz (probado con el teclado)
+- [x] Detección de manos (guantes negros) y tracker (meanShift + Kalman)
+- [x] Conteo de dedos y alfabeto
+- [x] Chat compartido y voz, una por persona
+- [x] Interfaz
+- [x] Ampliación: dos personas a la vez
 - [x] Ampliación: traducción a otro idioma
-- [ ] Ampliaciones
+- [ ] Ampliación: frases rápidas con pictogramas

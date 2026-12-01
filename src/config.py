@@ -68,16 +68,20 @@ GUANTE_MAX = (179, 255, 60)  # (H, S, V) máximos
 # Canal con el que el seguimiento (meanShift, lab 5) hace el histograma del guante:
 # 0 = tono (para guantes de color), 2 = brillo (para guantes negros, que no tienen tono)
 CANAL_SEGUIMIENTO = 2
-MIN_PIXELES_MANO = 6000      # píxeles de guante mínimos para considerar que hay una mano
-                             # (medido: una mano con guante ~30.000; mechones de pelo ~4.000)
+MIN_PIXELES_MANO = 4000      # píxeles de guante mínimos para considerar que hay una mano
+                             # (medido con guantes negros: mano abierta ~30.000, puño ~14.000 pero a
+                             # veces baja a ~4.400; con 6.000 se perdían algunos puños)
 MIN_LADO_MANO = 40           # ancho y alto mínimos (px) de una mano (descarta rayas y mechones de pelo)
 MIN_RELLENO_MANO = 0.25      # fracción mínima de su recuadro que ocupa una mano (una raya diagonal ocupa muy poco)
 FRAMES_PERDIDA = 10          # frames sin ver la mano antes de dejar de seguirla
 
 # Conteo de dedos
-FRACCION_PALMA = 0.35        # tamaño del kernel de la apertura que borra los dedos (fracción de la mano)
-MIN_AREA_DEDO = 0.02         # una mancha es dedo si su área es al menos esto por el área de la palma...
-MIN_LARGO_DEDO = 0.30        # ...y su largo al menos esto por el radio de la palma
+# Ajustados con un vídeo de los gestos con guantes negros (1274 frames): con los valores de
+# antes (0.35, 0.02, 0.30, pensados para los guantes naranjas) los nudillos del puño contaban
+# como un dedo; exigiendo que un dedo sea más largo, el puño pasa del 87 % al 91 % de aciertos.
+FRACCION_PALMA = 0.30        # tamaño del kernel de la apertura que borra los dedos (fracción de la mano)
+MIN_AREA_DEDO = 0.03         # una mancha es dedo si su área es al menos esto por el área de la palma...
+MIN_LARGO_DEDO = 0.55        # ...y su largo al menos esto por el radio de la palma
 
 # Alfabeto: la mano izquierda (0-5 dedos) elige la fila y la derecha (1-5) la letra.
 # Con la derecha cerrada (0 dedos) son órdenes, según los dedos de la izquierda.

@@ -3,7 +3,8 @@
 # Hablar tarda unos segundos, y si se hiciera en el bucle principal el vídeo se
 # congelaría. Por eso todo se hace en un hilo aparte: el programa principal mete los
 # mensajes en una cola con leer() y sigue; el hilo los va sacando de uno en uno,
-# los traduce si hace falta y los lee (lanzando este mismo archivo con --decir).
+# los traduce si hace falta y los lee. El audio se prepara una sola vez al empezar,
+# para que cada mensaje se oiga en cuanto se envía.
 #
 # Hay dos formas de hablar:
 #   - Voces de Microsoft Edge (edge-tts): suenan casi como una persona, hay una de
@@ -57,31 +58,34 @@ def elegir_voz(voces: list, idioma: str, persona: int):
     return del_idioma[persona % len(del_idioma)].id   # A la primera, B la segunda (si hay)
 
 
-def decir_edge(texto: str, idioma: str, persona: int):
-    """Lee el texto con una voz de Microsoft Edge (necesita internet, edge-tts y pygame)."""
+def preparar_edge():
+    """Carga edge-tts y el reproductor de audio (pygame) UNA sola vez.
+    Arrancar el audio de pygame tarda unos segundos: si se hiciera en cada frase,
+    cada mensaje tardaría en oírse mucho más."""
     os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"   # que pygame no escriba su saludo
     import edge_tts
     import pygame
+    if not pygame.mixer.get_init():
+        pygame.mixer.init()
+    return edge_tts, pygame
+
+
+def decir_edge(texto: str, idioma: str, persona: int):
+    """Lee el texto con una voz de Microsoft Edge (necesita internet, edge-tts y pygame)."""
+    edge_tts, pygame = preparar_edge()
     voz = VOCES_EDGE[idioma][persona]
     velocidad = f"{round((config.VELOCIDAD_VOZ[persona] / 170 - 1) * 100):+d}%"   # 170 = normal
     ruta = os.path.join(tempfile.gettempdir(), f"signavoz_{persona}.mp3")
     asyncio.run(edge_tts.Communicate(texto, voz, rate=velocidad).save(ruta))
-    pygame.mixer.init()
     pygame.mixer.music.load(ruta)
     pygame.mixer.music.play()
     while pygame.mixer.music.get_busy():
         time.sleep(0.05)
-    pygame.mixer.quit()
+    pygame.mixer.music.unload()          # suelta el archivo para poder sobrescribirlo en la siguiente
 
 
-def decir(texto: str, idioma: str, persona: int):
-    """Lee el texto en voz alta con la voz de esa persona e idioma (espera a que acabe).
-    Prueba primero con las voces de Edge y, si no se puede, con pyttsx3."""
-    try:
-        decir_edge(texto, idioma, persona)
-        return
-    except Exception as error:
-        print(f"[voz] Voz de Edge no disponible ({type(error).__name__}: {error}). Se usa pyttsx3.")
+def decir_pyttsx3(texto: str, idioma: str, persona: int):
+    """Lee el texto con las voces instaladas en Windows (sin internet)."""
     import pyttsx3
     motor = pyttsx3.init()
     voz = elegir_voz(motor.getProperty("voices"), idioma, persona)
@@ -94,10 +98,26 @@ def decir(texto: str, idioma: str, persona: int):
     motor.runAndWait()
 
 
+def decir(texto: str, idioma: str, persona: int):
+    """Lee el texto en voz alta con la voz de esa persona e idioma (espera a que acabe).
+    Prueba primero con las voces de Edge y, si no se puede, con pyttsx3."""
+    try:
+        decir_edge(texto, idioma, persona)
+        return
+    except Exception as error:
+        print(f"[voz] Voz de Edge no disponible ({type(error).__name__}: {error}). Se usa pyttsx3.")
+    decir_pyttsx3(texto, idioma, persona)
+
+
 def _hilo_voz(cola: queue.Queue):
     """Hilo que lee los mensajes de la cola. Termina cuando recibe None.
-    pyttsx3 en Windows no funciona bien dentro de un hilo, así que cada frase se dice
-    en un programa aparte (python src/voz.py --decir ...) y el hilo solo espera a que acabe."""
+    Las voces de Edge se reproducen aquí mismo (el audio se prepara una vez al empezar).
+    pyttsx3 en Windows no funciona bien dentro de un hilo, así que si hay que usarlo
+    (sin internet) la frase se dice en un programa aparte (python src/voz.py --decir ...)."""
+    try:
+        preparar_edge()                  # se carga ya, mientras el programa arranca
+    except Exception as error:
+        print(f"[voz] Voces de Edge no disponibles ({type(error).__name__}). Se usará pyttsx3.")
     while True:
         mensaje = cola.get()
         if mensaje is None:
@@ -110,10 +130,15 @@ def _hilo_voz(cola: queue.Queue):
             else:
                 mensaje["traduccion"] = mensaje["texto"]
 
-            # 2) Leer en voz alta en un proceso aparte
+            # 2) Leer en voz alta: con Edge aquí mismo; si no se puede, pyttsx3 en un proceso aparte
             mensaje["estado"] = "hablando"
-            subprocess.run([sys.executable, os.path.abspath(__file__), "--decir", mensaje["idioma"],
-                            str(mensaje["persona"]), mensaje["traduccion"].lower()])
+            texto = mensaje["traduccion"].lower()
+            try:
+                decir_edge(texto, mensaje["idioma"], mensaje["persona"])
+            except Exception as error:
+                print(f"[voz] Voz de Edge no disponible ({type(error).__name__}). Se usa pyttsx3.")
+                subprocess.run([sys.executable, os.path.abspath(__file__), "--pyttsx3", mensaje["idioma"],
+                                str(mensaje["persona"]), texto])
         except Exception as error:
             print(f"[voz] Error: {error}")
         mensaje["estado"] = "leido"
@@ -141,6 +166,9 @@ if __name__ == "__main__":
     # Lo usa el hilo de la voz: python src/voz.py --decir <idioma> <persona> <texto>
     if len(sys.argv) >= 5 and sys.argv[1] == "--decir":
         decir(" ".join(sys.argv[4:]), sys.argv[2], int(sys.argv[3]))
+        sys.exit()
+    if len(sys.argv) >= 5 and sys.argv[1] == "--pyttsx3":
+        decir_pyttsx3(" ".join(sys.argv[4:]), sys.argv[2], int(sys.argv[3]))
         sys.exit()
 
     # Prueba: python src/voz.py -> lista las voces y dice una frase con la de cada persona

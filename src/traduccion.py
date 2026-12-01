@@ -21,7 +21,7 @@ def _google_api(texto: str, origen: str, destino: str) -> str:
     """Traduce con la dirección pública de Google Translate (sin clave)."""
     respuesta = requests.get("https://translate.googleapis.com/translate_a/single",
                              params={"client": "gtx", "sl": origen, "tl": destino, "dt": "t", "q": texto},
-                             timeout=5)
+                             timeout=3)   # si no contesta en 3 s, se prueba otra forma
     respuesta.raise_for_status()
     return "".join(trozo[0] for trozo in respuesta.json()[0])
 

@@ -27,7 +27,6 @@ SignaVoz/
 │   ├── dedos.py             # conteo de dedos de cada mano (morfología + floodFill)
 │   ├── alfabeto.py          # de los dedos a letras y órdenes del chat
 │   ├── probar_manos.py      # prueba en vivo de manos y dedos, con los pasos intermedios
-│   ├── interfaz.py          # lo que se dibuja encima del vídeo (menos el chat)
 │   └── main.py              # programa principal
 ├── data/
 │   ├── calibracion/         # fotos del tablero
@@ -56,7 +55,8 @@ Todos los comandos se ejecutan desde la carpeta raíz del proyecto.
 6. Con los guantes puestos, ajustar su color: `python src/ajustar_guante.py` (`p` escribe los valores para `config.py`)
 7. Probar las manos y los dedos: `python src/probar_manos.py` (`g` guarda los pasos, `q` sale)
 8. Ejecutar el sistema: `python src/main.py`
-   (`r` vuelve a bloquear, `i` cambia el idioma, `m` enseña la máscara de los guantes, `q` sale)
+   (se abre a pantalla completa; `r` vuelve a bloquear, `i` cambia el idioma, `m` enseña la máscara
+   de los guantes, `f` pantalla completa sí/no, `q` sale)
 
 Las imágenes que guardan los programas de prueba (`g`) van a `results/`, para las figuras del informe.
 
@@ -103,7 +103,6 @@ Las contraseñas de cada persona están en `src/config.py` (`CONTRASENA_A` y `CO
 - [x] Detección de manos (guantes negros) y tracker (meanShift + Kalman)
 - [x] Conteo de dedos y alfabeto
 - [x] Chat compartido y voz, una por persona
-- [x] Interfaz
 - [x] Ampliación: dos personas a la vez
 - [x] Ampliación: traducción a otro idioma
 - [ ] Ampliación: frases rápidas con pictogramas

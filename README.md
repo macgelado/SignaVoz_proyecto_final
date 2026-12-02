@@ -19,7 +19,7 @@ SignaVoz/
 │   ├── probar_patrones.py   # prueba en vivo del detector, con los pasos intermedios
 │   ├── seguridad.py         # decodificador de la secuencia de tarjetas
 │   ├── chat.py              # chat compartido (zona de abajo de la pantalla)
-│   ├── voz.py               # lectura en voz alta con pyttsx3 (una voz por persona)
+│   ├── voz.py               # lectura en voz alta (edge-tts o pyttsx3, una voz por persona)
 │   ├── traduccion.py        # traducción del mensaje al idioma de salida
 │   ├── probar_chat.py       # prueba del chat y la voz con el teclado (sin cámara)
 │   ├── ajustar_guante.py    # elegir el color de los guantes (barras HSV)
@@ -35,11 +35,35 @@ SignaVoz/
 └── README.md
 ```
 
+## Cómo funciona
+
+```
+cámara ─► quitar distorsión (calibración) ─► espejo ─► dos mitades (persona A | persona B)
+
+cada mitad:
+  BLOQUEADA     tarjeta en el recuadro ─► detector de figura ─► decodificador (4 tarjetas) ─► desbloquear
+  DESBLOQUEADA  HSV + inRange (guantes) ─► 2 manos ─► meanShift + Kalman ─► dedos de cada mano
+                ─► letra u orden ─► chat compartido ─► voz (y traducción)
+```
+
+| Parte | Técnicas (visión clásica, las de los laboratorios) |
+|---|---|
+| Calibración | `findChessboardCorners` + `cornerSubPix` + `calibrateCamera`; corrección con `initUndistortRectifyMap` + `remap` (lab 2) |
+| Detector de tarjetas | gris + `GaussianBlur`, umbral, apertura y cierre, `floodFill` desde el borde (labs 1 y 3); `Canny` + `HoughLinesP` para rectas largas, `cornerHarris` + `goodFeaturesToTrack` para esquinas (lab 4) |
+| Decodificador | máquina de estados: cada tarjeta se confirma con varios frames seguidos; hasta 4, se olvida a los 10 s o con reset |
+| Manos | HSV + `inRange` del guante negro, apertura y cierre, manchas por componentes conexas (labs 1 y 3) |
+| Tracker | `calcBackProject` del histograma del guante + `meanShift`, y filtro de Kalman de velocidad constante (lab 5) |
+| Dedos | apertura con un kernel redondo grande para quedarse con la palma; mano − palma = dedos, contados con `floodFill` (labs 1 y 3) |
+
 ## Instalación
+
+Probado con Python 3.12 en Windows. Hace falta una webcam.
 
 ```bash
 pip install -r requirements.txt
 ```
+
+La calibración ya está hecha (`data/calibracion.npz`): los pasos 1 y 2 de abajo solo hacen falta si se cambia de cámara o de resolución.
 
 ## Uso
 
@@ -94,6 +118,22 @@ Para que cada idioma suene bien hay que tener su voz instalada en Windows
 
 Las contraseñas de cada persona están en `src/config.py` (`CONTRASENA_A` y `CONTRASENA_B`).
 
+## Resultados
+
+| Qué | Resultado |
+|---|---|
+| Calibración | error RMS de reproyección **0,83 px** (19 fotos del tablero) |
+| Dedos contados bien, por mano | 0 → 91 % · 1 → 97 % · 2 → 98 % · 3 → 96 % · 4 → 99 % · 5 → 90 % |
+| Gesto completo (las dos manos bien) | 89 % de los frames |
+| Velocidad (tiempo real) | 30-31 FPS con una persona, 29-30 FPS con dos |
+
+Los aciertos se midieron con un vídeo grabado siguiendo una lista de gestos conocida, comparando
+en cada frame lo esperado con lo detectado.
+
+**Limitaciones:** los umbrales son fijos (dependen de la luz); todo lo oscuro se parece al guante
+(ropa clara y pelo recogido); el 5 puede salir 4 si el pulgar va pegado a la palma; las dos manos
+de una persona no pueden tocarse. Las voces naturales y la traducción necesitan internet.
+
 ## Estado
 
 - [x] Lectura de vídeo y FPS en pantalla
@@ -105,4 +145,10 @@ Las contraseñas de cada persona están en `src/config.py` (`CONTRASENA_A` y `CO
 - [x] Chat compartido y voz, una por persona
 - [x] Ampliación: dos personas a la vez
 - [x] Ampliación: traducción a otro idioma
-- [ ] Ampliación: frases rápidas con pictogramas
+
+Trabajo futuro: frases rápidas con pictogramas (ARASAAC) y umbrales adaptativos a la luz.
+
+## Uso de IA
+
+Hemos usado un asistente de IA como ayuda para programar y depurar. Las técnicas son las vistas en
+los laboratorios de la asignatura y el diseño, las pruebas y los ajustes son nuestros.

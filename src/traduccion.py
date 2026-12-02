@@ -3,8 +3,7 @@
 #   1) Google, por su dirección "translate.googleapis.com" (la que suele funcionar)
 #   2) Google a través de deep-translator (a veces dice "too many requests")
 #   3) MyMemory (funciona casi siempre, pero traduce peor)
-# Si no funciona ninguno devuelve el texto sin traducir, para que el programa no se
-# pare nunca por esto.
+# Si no funciona ninguno devuelve el texto sin traducir, para que el programa no se pare nunca por esto.
 
 import requests
 
